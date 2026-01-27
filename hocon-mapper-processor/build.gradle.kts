@@ -10,7 +10,9 @@ plugins {
   `java-library`
   alias(libs.plugins.lombok)
   id("maven-publish")
+  signing
 }
+
 
 repositories {
   // Use Maven Central for resolving dependencies.
@@ -18,15 +20,59 @@ repositories {
 }
 
 publishing {
+  repositories {
+    maven {
+      name = "LocalMavenWithChecksums"
+      url = uri(layout.buildDirectory.dir("staging-deploy"))
+    }
+
+    maven {
+      name = "MavenCentralSnapshots"
+      url = uri("https://central.sonatype.com/repository/maven-snapshots/")
+      credentials {
+        username = project.findProperty("mavenCentralUsername") as String
+        password = project.findProperty("mavenCentralPassword") as String
+      }
+    }
+  }
+
   publications {
-    create<MavenPublication>("maven") {
+    create<MavenPublication>("hoconMapper") {
       groupId = "io.github.artur-jablonski.hocon-mapper"
       artifactId = "hocon-mapper"
       version = "0.0.1-SNAPSHOT"
 
       from(components["java"])
+
+      pom {
+        name = "Hocon Mapper Processor"
+        description = "Java Annotation Processor to generate classes to map hocon configs to domain objects"
+        url = "https://github.com/artur-jablonski/hocon-mapper"
+        licenses {
+          license {
+            name = "The MIT License"
+            url = "https://mit-license.org/"
+          }
+        }
+        developers {
+          developer {
+            id = "aj"
+            name = "Artur"
+            email = "aj@aj.aj"
+          }
+        }
+        scm {
+          connection = "scm:git:git://github.com/artur-jablonski/hocon-mapper.git"
+          developerConnection = "scm:git:ssh://github.com:artur-jablonski/hocon-mapper.git"
+          url = "https://github.com/artur-jablonski/hocon-mapper"
+        }
+      }
     }
   }
+}
+
+signing {
+  sign(publishing.publications["hoconMapper"])
 }
 
 dependencies {
@@ -43,6 +89,9 @@ dependencies {
 
 // Apply a specific Java toolchain to ease working on different environments.
 java {
+  withJavadocJar()
+  withSourcesJar()
+
   toolchain {
     languageVersion = JavaLanguageVersion.of(17)
   }
